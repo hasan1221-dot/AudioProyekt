@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matndan Ovozga (Text-to-Speech)</title>
+    <style>
+        :root {
+            --primary-color: #4F46E5;
+            --primary-hover: #4338ca;
+            --bg-color: #F3F4F6;
+            --card-bg: #ffffff;
+            --text-color: #1F2937;
+            --text-secondary: #6B7280;
+            --border-color: #E5E7EB;
+            --success-color: #10B981;
+            --error-color: #EF4444;
+            --radius: 12px;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            width: 100%;
+            max-width: 700px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 8px;
+        }
+
+        p.subtitle {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--text-color);
+        }
+
+        textarea {
+            width: 100%;
+            height: 150px;
+            padding: 15px;
+            border: 2px solid var(--border-color);
+            border-radius: var(--radius);
+            resize: none;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+            outline: none;
+        }
+
+        textarea:focus {
+            border-color: var(--primary-color);
+        }
+
+        textarea::placeholder {
+            color: #9CA3AF;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            background-color: #F9FAFB;
+            padding: 20px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+        }
+
+        @media (max-width: 600px) {
+            .controls {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .control-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        select, input[type="range"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background-color: white;
+            cursor: pointer;
+            outline: none;
+        }
+
+        select:focus {
+            border-color: var(--primary-color);
+        }
+
+        .range-value {
+            font-size: 12px;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        button {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: var(--radius);
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background-color: white;
+            border: 2px solid var(--border-color);
+            color: var(--text-color);
+        }
+
+        .btn-secondary:hover {
+            background-color: #F9FAFB;
+            border-color: #D1D5DB;
+        }
+
+        .btn-disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        /* Icons */
+        .icon {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+        }
+
+        /* Status Toast */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 24px;
+            border-radius: 50px;
+            color: white;
+            font-size: 14px;
+            font-weight: 500;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 100;
+        }
+
+        .toast.show {
+            opacity: 1;
+            visibility: visible;
+            bottom: 30px;
+        }
+
+        .toast-info { background-color: var(--text-color); }
+        .toast-playing { background-color: var(--success-color); }
+
+        /* Visualizer (Simple CSS animation for speaking state) */
+        .visualizer {
+            height: 4px;
+            width: 100%;
+            background-color: #E5E7EB;
+            border-radius: 2px;
+            margin-top: 5px;
+            overflow: hidden;
+            display: none;
+        }
+
+        .visualizer-bar {
+            height: 100%;
+            width: 0%;
+            background-color: var(--primary-color);
+            transition: width 0.1s linear;
+        }
+
+        .speaking .visualizer {
+            display: block;
+        }
+
+        footer {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* Language Badge */
+        .lang-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: white;
+            background-color: var(--text-secondary);
+            margin-left: 8px;
+            vertical-align: middle;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .lang-badge.visible {
+            opacity: 1;
+        }
+        .lang-badge.uz { background-color: #0099CC; }
+        .lang-badge.en { background-color: #D32F2F; }
+        .lang-badge.ru { background-color: #1976D2; }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Matndan Ovozga</h1>
+            <p class="subtitle">O‘zbek, Ingliz va Rus tillarida matnni o‘qing</p>
+        </header>
+
+        <div class="input-group">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <label for="text-input">Matnni kiriting:</label>
+                <span id="detected-lang" class="lang-badge">UZ</span>
+            </div>
+            <textarea id="text-input" placeholder="Misol uchun: Salom dunyo! Yoki: Hello World..."></textarea>
+            <div id="visualizer-container" class="visualizer">
+                <div id="visualizer-bar" class="visualizer-bar"></div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="control-item">
+                <label for="voice-select">Ovoz turi:</label>
+                <select id="voice-select">
+                    <option value="">Yuklanmoqda...</option>
+                </select>
+            </div>
+
+            <div class="control-item">
+                <label for="rate">Tezlik:</label>
+                <div class="range-value">
+                    <span>Sekin</span>
+                    <span id="rate-value">1x</span>
+                    <span>Tez</span>
+                </div>
+                <input type="range" id="rate" min="0.5" max="2" value="1" step="0.1">
+            </div>
+
+            <div class="control-item">
+                <label for="pitch">Ovoz balandligi (Pitch):</label>
+                <div class="range-value">
+                    <span>Past</span>
+                    <span id="pitch-value">1</span>
+                    <span>Baland</span>
+                </div>
+                <input type="range" id="pitch" min="0.5" max="2" value="1" step="0.1">
+            </div>
+
+             <div class="control-item">
+                <label for="lang-select">Tilni tanlang (Avtomatik bo'lishi mumkin):</label>
+                <select id="lang-select">
+                    <option value="auto">Avtomatik aniqlash</option>
+                    <option value="uz-UZ">O‘zbek tili</option>
+                    <option value="en-US">Ingliz tili</option>
+                    <option value="ru-RU">Rus tili</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="actions">
+            <button id="speak-btn" class="btn-primary">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M8 5v14l11-7z"/>
+                </svg>
+                O'qish
+            </button>
+            <button id="stop-btn" class="btn-secondary btn-disabled">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M6 6h12v12H6z"/>
+                </svg>
+                To'xtatish
+            </button>
+        </div>
+
+        <footer>
+            Bu dasturni ishlashi uchun brauzeringizda audio bo'lishi kerak.
+        </footer>
+    </div>
+
+    <!-- Xabar oynasi (Toast) -->
+    <div id="toast" class="toast toast-info">Xabar</div>
+
+    <script>
+        // Elementlarni olish
+        const textInput = document.getElementById('text-input');
+        const voiceSelect = document.getElementById('voice-select');
+        const rateInput = document.getElementById('rate');
+        const rateValue = document.getElementById('rate-value');
+        const pitchInput = document.getElementById('pitch');
+        const pitchValue = document.getElementById('pitch-value');
+        const speakBtn = document.getElementById('speak-btn');
+        const stopBtn = document.getElementById('stop-btn');
+        const toast = document.getElementById('toast');
+        const visualizerContainer = document.getElementById('visualizer-container');
+        const visualizerBar = document.getElementById('visualizer-bar');
+        const langSelect = document.getElementById('lang-select');
+        const detectedLangBadge = document.getElementById('detected-lang');
+
+        // Speech Synthesis API
+        const synth = window.speechSynthesis;
+        let voices = [];
+        let isSpeaking = false;
+        let animationInterval;
+
+        // Ovozlarni yuklash
+        function loadVoices() {
+            voices = synth.getVoices();
+            
+            // Agar ovozlar bo'sh bo'lsa, kutib turish (ba'zi brauzerlarda sekin yuklanadi)
+            if (voices.length === 0) {
+                setTimeout(loadVoices, 100);
+                return;
+            }
+
+            voiceSelect.innerHTML = '';
+            
+            // O‘zbek, Ingliz, Rus tillarini filtralash va ro'yxatga qo'shish
+            // Prioritet: O'zbek -> Ingliz -> Rus -> Boshqalar
+            const sortedVoices = voices.sort((a, b) => {
+                const langA = a.lang.toUpperCase();
+                const langB = b.lang.toUpperCase();
+                
+                const scoreA = getLangScore(langA);
+                const scoreB = getLangScore(langB);
+                
+                return scoreB - scoreA;
+            });
+
+            sortedVoices.forEach(voice => {
+                const option = document.createElement('option');
+                option.textContent = `${voice.name} (${voice.lang})`;
+                option.setAttribute('data-lang', voice.lang);
+                option.setAttribute('data-name', voice.name);
+                
+                // O‘zbek ovozi bo'lsa default qilib belgilash (mavjud bo'lsa)
+                if (voice.lang.includes('uz') || voice.lang.includes('UZ')) {
+                    option.selected = true;
+                }
+                
+                voiceSelect.appendChild(option);
+            });
+        }
+
+        // Til prioritetini aniqlash uchun yordamchi funksiya
+        function getLangScore(lang) {
+            if (lang.includes('UZ')) return 3;
+            if (lang.includes('EN')) return 2;
+            if (lang.includes('RU')) return 2;
+            return 1;
+        }
+
+        // Brauzer ovozlari yuklanganda hodisa
+        if (speechSynthesis.onvoiceschanged !== undefined) {
+            speechSynthesis.onvoiceschanged = loadVoices;
+        }
+        // Dastlabki yuklash
+        loadVoices();
+
+        // Matnni tahlil qilib tilni aniqlash (Soddalashtirilgan mantiq)
+        function detectLanguage(text) {
+            const uzPattern = /['ʻ‘’`]|([a-zA-Z]*[ou][g‘’`ʻ]|[aeiou][sh][n])/i; // O'zbek harflariga xos belgilar
+            const ruPattern = /[а-яё]/i; // Rus harflari
+            const enPattern = /[a-z]/i; // Ingliz harflari
+
+            // Avvalo kirill va lotin nisbatini ko'ramiz
+            
+            let ruCount = (text.match(ruPattern) || []).length;
+            let enCount = (text.match(enPattern) || []).length;
+            let uzSpecificCount = (text.match(uzPattern) || []).length;
+
+            if (ruCount === 0 && enCount === 0) return 'auto';
+
+            // O'zbek lotin alifbosida yozilganmi?
+            // Agar lotin harflari ko'p bo'lsa va O'zbek xarakterli so'zlar bo'lsa
+            if (enCount > ruCount) {
+                // Ingliz yoki O'zbek (Lotin)?
+                // Bu juda qiyin, lekin foydalanuvchi qaysi menyuni tanlaganini ham ko'ramiz
+                // Agar "auto" bo'lsa, biz shunday taxmin qilamiz:
+                // Agar matn qisqa bo'lsa yoki inglizcha so'zlar ko'p bo'lsa Ingliz,
+                // Aks holda, foydalanuvchi o'zbekcha deyotgan deb hisoblaymiz, lekin brauzerda uz ovozi bo'lmasa,
+                // ingliz ovozi o'qib chiqadi.
+                return 'auto'; 
+            }
+            
+            if (ruCount > enCount) return 'ru-RU';
+            
+            return 'en-US'; // Default fallback
+        }
+
+        // Matnni o'qish funksiyasi
+        function speak() {
+            if (synth.speaking) {
+                console.error('Allaqachon o‘qilmoqda...');
+                return;
+            }
+
+            const text = textInput.value;
+            if (text !== '') {
+                // Tayyorlov
+                const utterThis = new SpeechSynthesisUtterance(text);
+                
+                // Ovoz tanlash
+                const selectedOption = voiceSelect.selectedOptions[0].getAttribute('data-name');
+                const selectedVoice = voices.find(voice => voice.name === selectedOption);
+                
+                if (selectedVoice) {
+                    utterThis.voice = selectedVoice;
+                    // Agar tanlangan ovoz tiliga qarab tilni o'rnatasiz (zarur bo'lsa)
+                    // utterThis.lang = selectedVoice.lang; 
+                }
+
+                // Parametrlar
+                utterThis.pitch = pitchInput.value;
+                utterThis.rate = rateInput.value;
+
+                // Tilni aniqlash va o'rnatish
+                const userLangChoice = langSelect.value;
+                const detected = detectLanguage(text);
+
+                if (userLangChoice === 'auto') {
+                    // Agar O'zbek (lotin) kiritilsa va bizda uz ovozi bo'lmasa, 
+                    // ko'pincha ingliz ovozi ishlaydi, lekin biz 'lang' parametrini o'rnatishimiz shart.
+                    // Chrome uchun:
+                    if (detected === 'ru-RU') {
+                        utterThis.lang = 'ru-RU';
+                        updateBadge('ru');
+                    } else {
+                        // O'zbek va Ingliz o'rtasidagi farqni brauzer ko'pincha o'zi biladi,
+                        // lekin agar aniq bo'lsa:
+                        // O'zbek tili uchun maxsus kod yo'q, shuning uchun brauzerning default "en" yoki uz ovoziga tayanamiz.
+                        // Agar matnda uz harflari bo'lsa 'uz-UZ' deb urinib ko'rishimiz mumkin.
+                        if (/[g'hʻ‘’`]/.test(text)) {
+                             utterThis.lang = 'uz-UZ';
+                             updateBadge('uz');
+                        } else {
+                             // Lotin alifosi bo'lsa, ingliz deb faraz qilamiz (chunki uz ovozi yo'q brauzerda)
+                             utterThis.lang = 'en-US';
+                             updateBadge('en');
+                        }
+                    }
+                } else {
+                    utterThis.lang = userLangChoice;
+                    const code = userLangChoice.split('-')[0].toLowerCase();
+                    updateBadge(code);
+                }
+
+                // Hodisalar (Events)
+                utterThis.onstart = function() {
+                    isSpeaking = true;
+                    updateUIState(true);
+                    showToast('O‘qilmoqda...', 'playing');
+                    startVisualizer();
+                }
+
+                utterThis.onend = function() {
+                    isSpeaking = false;
+                    updateUIState(false);
+                    stopVisualizer();
+                }
+
+                utterThis.onerror = function(event) {
+                    console.error('SpeechSynthesisUtterance.onerror', event);
+                    isSpeaking = false;
+                    updateUIState(false);
+                    stopVisualizer();
+                    showToast('Xatolik yuz berdi', 'info');
+                }
+
+                // O'qishni boshlash
+                synth.speak(utterThis);
+            } else {
+                showToast('Iltimos, matn kiriting', 'info');
+                textInput.focus();
+            }
+        }
+
+        // To'xtatish funksiyasi
+        function stopSpeaking() {
+            if (synth.speaking) {
+                synth.cancel();
+                isSpeaking = false;
+                updateUIState(false);
+                stopVisualizer();
+                showToast('To‘xtatildi', 'info');
+            }
+        }
+
+        // UI holatini yangilash
+        function updateUIState(speaking) {
+            if (speaking) {
+                speakBtn.classList.add('btn-disabled');
+                stopBtn.classList.remove('btn-disabled');
+                document.body.classList.add('speaking');
+            } else {
+                speakBtn.classList.remove('btn-disabled');
+                stopBtn.classList.add('btn-disabled');
+                document.body.classList.remove('speaking');
+            }
+        }
+
+        // Toast xabari
+        function showToast(message, type) {
+            toast.textContent = message;
+            toast.className = `toast toast-${type} show`;
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Tilnish ko'rsatkichi (Badge)
+        function updateBadge(langCode) {
+            detectedLangBadge.textContent = langCode.toUpperCase();
+            detectedLangBadge.className = `lang-badge visible ${langCode}`;
+        }
+
+        // Oddiy vizualizer animatsiyasi
+        function startVisualizer() {
+            stopVisualizer(); // Avvalgini tozalash
+            let width = 0;
+            visualizerContainer.style.display = 'block';
+            
+            animationInterval = setInterval(() => {
+                if (width >= 100) {
+                    width = 0;
+                } else {
+                    width += Math.random() * 10; 
+                }
+                visualizerBar.style.width = width + '%';
+            }, 100);
+        }
+
+        function stopVisualizer() {
+            clearInterval(animationInterval);
+            visualizerBar.style.width = '0%';
+            setTimeout(() => {
+                if (!isSpeaking) visualizerContainer.style.display = 'none';
+            }, 200);
+        }
+
+        // Slider qiymatlarini ko'rsatish
+        rateInput.oninput = function() {
+            rateValue.textContent = this.value + 'x';
+        }
+        pitchInput.oninput = function() {
+            pitchValue.textContent = this.value;
+        }
+
+        // Tugmalar bilan bog'lash
+        speakBtn.addEventListener('click', speak);
+        stopBtn.addEventListener('click', stopSpeaking);
+
+        // Matn kiritilganda tilni avtomatik belgilash (faqat vizual ko'rsatish uchun)
+        textInput.addEventListener('input', function() {
+            const text = this.value;
+            if (text.length > 3) {
+                const detected = detectLanguage(text);
+                // Foydalanuvchi "auto" rejimda bo'lsa, badge ni yangilaymiz
+                if (langSelect.value === 'auto') {
+                    if (detected === 'ru-RU') updateBadge('ru');
+                    else if (/[g'hʻ‘’`]/.test(text)) updateBadge('uz');
+                    else updateBadge('en');
+                }
+            }
+        });
+
+    </script>
+</body>
+</html>
